@@ -1,0 +1,6 @@
+/.shortlist/
+/.env*
+/supabase/
+/test-results/
+/playwright-report/
+*.tsbuildinfo
