@@ -1,6 +1,6 @@
-# Shortlist
+# Offshore Recruiting Portal
 
-An offshore recruiting portal with administrator-managed accounts, private recruiter notes, client review, and a shared follow-up queue.
+This Next.js portal uses Supabase for email and password sign-in, account verification, and password reset. Administrators assign workspace access so recruiters and clients can share candidate shortlists, review feedback, and track follow-ups.
 
 ## Set up locally
 
