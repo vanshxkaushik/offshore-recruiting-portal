@@ -11,7 +11,8 @@ async function initializeDatabase(db) {
   await db.exec(`
     create role authenticated; create role anon; create role service_role bypassrls;
     create schema auth; create table auth.users (
-      id uuid primary key, email text unique, raw_app_meta_data jsonb, email_confirmed_at timestamptz, encrypted_password text
+      id uuid primary key, email text unique, raw_app_meta_data jsonb, email_confirmed_at timestamptz,
+      invited_at timestamptz, encrypted_password text
     );
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
@@ -22,6 +23,7 @@ async function initializeDatabase(db) {
   await db.exec(await readFile(new URL("../supabase/migrations/20261128000100_manual_management.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/20261128000200_record_controls.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/20261202000000_workspace_invitations.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/20261202000100_invitation_password_setup.sql", import.meta.url), "utf8"));
 }
 
 async function actAs(db, user, work) {
@@ -140,8 +142,8 @@ test("workspace invitations grant only the intended verified account and preserv
 
   try {
     await initializeDatabase(db);
-    await db.query(`insert into auth.users (id, email, email_confirmed_at, encrypted_password)
-      values ($1, 'recruiter@shortlist.test', null, ''), ($2, 'client@shortlist.test', now(), 'set')`, [recruiter, client]);
+    await db.query(`insert into auth.users (id, email, email_confirmed_at, invited_at, encrypted_password)
+      values ($1, 'recruiter@shortlist.test', null, now(), ''), ($2, 'client@shortlist.test', now(), null, 'set')`, [recruiter, client]);
     await db.exec("insert into clients (id, name, time_zone) values ('meridian', 'Meridian Systems', 'UTC')");
     await db.exec("set role service_role");
     await create(invite, "recruiter");
@@ -157,6 +159,7 @@ test("workspace invitations grant only the intended verified account and preserv
       assert.deepEqual((await details(invite)).rows, []);
       await assert.rejects(accept(invite), { code: "P0002" });
     });
+    await db.query("update auth.users set encrypted_password = 'supabase-temporary' where id = $1", [recruiter]);
     await db.query("update auth.users set email_confirmed_at = now() where id = $1", [recruiter]);
     await actAs(db, recruiter, async () => {
       assert.deepEqual((await details(invite)).rows, [{ workspace: "Meridian Systems", role: "recruiter", needs_password: true }]);
@@ -169,6 +172,7 @@ test("workspace invitations grant only the intended verified account and preserv
     await actAs(db, recruiter, async () => { await assert.rejects(accept(invite), { code: "P0002" }); });
     await db.query("update workspace_invitations set expires_at = now() + interval '1 day' where id = $1", [invite]);
     await actAs(db, recruiter, async () => {
+      assert.equal((await details(invite)).rows[0].needs_password, false);
       await accept(invite);
       assert.deepEqual((await db.query("select client_id, role from memberships")).rows, [{ client_id: "meridian", role: "recruiter" }]);
       await assert.rejects(accept(invite), { code: "P0002" });

@@ -68,7 +68,7 @@ Public sign-up creates a portal account. An administrator grants access to recru
 
 ### Enable workspace invitations
 
-1. Apply `supabase/migrations/20261202000000_workspace_invitations.sql` after the earlier migrations. Use the same server-side `SUPABASE_SECRET_KEY`, `SHORTLIST_SITE_URL`, and SMTP setup as above.
+1. Apply both invitation migrations in `supabase/migrations` in filename order after the earlier migrations. Use the same server-side `SUPABASE_SECRET_KEY`, `SHORTLIST_SITE_URL`, and SMTP setup as above. Configure custom SMTP before setting the email templates if the project is on Supabase Free.
 2. In Supabase Auth **Redirect URLs**, allow `<portal origin>/accept-invitation/*`. In **Email Templates**, use [invite-user.html](supabase/templates/invite-user.html) for **Invite user** and [magic-link.html](supabase/templates/magic-link.html) for **Magic link**. The portal uses the latter when the recipient already has a verified account.
 3. Invite a recruiter and a client with test email addresses. Accept each invitation, sign in, and confirm the assigned role and workspace.
 
