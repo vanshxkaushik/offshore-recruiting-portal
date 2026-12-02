@@ -24,6 +24,12 @@ Recruiters prepare screening notes and submit candidates for client review. Clie
 
 Under **Manage portal**, use **Manage access** to change a user’s role, revoke workspace access, or restore it. Use **Edit job** and **Edit candidate** to correct details or archive records while keeping their activity history. The recruiter’s **Notifications** view shows client questions and interview requests and saves read receipts for each user.
 
+## Invite recruiters and clients
+
+In **Manage portal → Invitations**, select **Invite user** and enter the recipient’s name, email, workspace, and role. The recipient opens the email, verifies the link, and accepts the invitation. New users choose a password before signing in. Existing users sign in with their current password.
+
+Use **Resend invitation** if a link expires or delivery fails, or **Revoke invitation** to cancel it before it’s accepted. Each email address can have one pending invitation at a time. After acceptance, use **Manage access** to update or revoke membership. Email invitations require Supabase and a configured portal URL.
+
 ## Verify changes
 
 ```sh
@@ -33,7 +39,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-The browser tests create their own temporary database, enter accounts and recruiting records through the manual forms, and verify access and the shortlist workflow. Hosted authentication tests use a local Supabase Auth fixture and a test mailbox for password reset, sign-up, and email verification. The PostgreSQL policy tests use test fixtures in a separate database.
+The browser tests create their own temporary database, enter accounts and recruiting records through the manual forms, and verify access and the shortlist workflow. Hosted authentication tests use a local Supabase Auth fixture and a test mailbox for password reset, sign-up, email verification, and invitations. The PostgreSQL policy tests use test fixtures in a separate database.
 
 ## Deploy with Supabase and Vercel
 
@@ -59,5 +65,11 @@ The Supabase app uses each user's session and row-level security for the recruit
 4. Configure Supabase Auth custom SMTP for delivery to portal users. Run sign-up, verification, sign-in, and **Forgot password?** with a test account on the deployed site.
 
 Public sign-up creates a portal account. An administrator grants access to recruiting data by assigning that verified user a workspace membership. Existing self-registered users can be assigned by adding their Supabase user ID to the appropriate `public.memberships` record.
+
+### Enable workspace invitations
+
+1. Apply `supabase/migrations/20261202000000_workspace_invitations.sql` after the earlier migrations. Use the same server-side `SUPABASE_SECRET_KEY`, `SHORTLIST_SITE_URL`, and SMTP setup as above.
+2. In Supabase Auth **Redirect URLs**, allow `<portal origin>/accept-invitation/*`. In **Email Templates**, use [invite-user.html](supabase/templates/invite-user.html) for **Invite user** and [magic-link.html](supabase/templates/magic-link.html) for **Magic link**. The portal uses the latter when the recipient already has a verified account.
+3. Invite a recruiter and a client with test email addresses. Accept each invitation, sign in, and confirm the assigned role and workspace.
 
 Local SQLite mode has no email delivery. To test with a local Supabase stack, set the Supabase variables and `SHORTLIST_SITE_URL=http://127.0.0.1:3002`. Enable email confirmations and allow both callback paths for that origin. The local Supabase inbox captures verification and recovery messages.

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { BriefcaseBusiness, Building2, ClipboardList, LogOut, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, Building2, ClipboardList, LogOut, Mail, UserRoundPlus, UsersRound } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { verifiedEmailMessage } from "../../lib/email-verification";
+import { pendingInvitations } from "../../lib/manage-invitations";
 import { PortalError } from "../../lib/portal-errors";
 import { getSession } from "../../lib/session";
+import { authSiteSettings } from "../../lib/supabase-config";
 import { signOut } from "../sign-in/actions";
 import { ManageForm } from "./manage-form";
 import { CandidateList, JobList, UserList } from "./record-lists";
@@ -32,6 +34,12 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     throw error;
   }
   const { workspaces, users, jobs, candidates } = data;
+  const invitations = authSiteSettings()
+    ? await pendingInvitations().catch((error: unknown) => {
+      if (error instanceof PortalError) return error.message;
+      throw error;
+    })
+    : null;
   const activeJobs = jobs.filter(({ archivedAt }) => !archivedAt);
   const emailVerified = (await searchParams).email === "verified";
 
@@ -59,6 +67,24 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
             <WorkspaceSelect id="user-workspace" workspaces={workspaces} />
           </ManageForm>}
         </Panel>
+
+        {invitations !== null && <Panel id="manage-invitations" title="Invitations" icon={<Mail size={20} />}>
+          {typeof invitations === "string" ? <p className="form-alert" role="alert">{invitations}</p> : <>
+            {invitations.length === 0 ? <p className="manage-empty">No pending invitations.</p> : <ul className="manage-list">
+              {invitations.map(({ id, email, company, role, expired }) => <li key={id}>
+                <strong>{email}</strong><span>{company} · {role === "recruiter" ? "Recruiter" : "Client"} · {expired ? "Expired" : "Pending"}</span>
+                <ManageForm kind="resendInvitation" trigger="Resend invitation" label="Send again"><input type="hidden" name="recordId" value={id} /></ManageForm>
+                <ManageForm kind="revokeInvitation" trigger="Revoke invitation" label="Revoke invitation"><input type="hidden" name="recordId" value={id} /></ManageForm>
+              </li>)}
+            </ul>}
+            {workspaces.length === 0 ? <p className="field-help">Create a workspace before inviting a user.</p> : <ManageForm kind="invite" label="Send invitation" trigger="Invite user">
+              <div><label htmlFor="invite-name">Name</label><input id="invite-name" name="name" required maxLength={100} /></div>
+              <div><label htmlFor="invite-email">Email address</label><input id="invite-email" name="email" type="email" autoComplete="off" required maxLength={254} /></div>
+              <div><label htmlFor="invite-role">Role</label><select id="invite-role" name="role" required defaultValue=""><option value="" disabled>Select a role</option><option value="recruiter">Recruiter</option><option value="client">Client</option></select></div>
+              <WorkspaceSelect id="invite-workspace" workspaces={workspaces} />
+            </ManageForm>}
+          </>}
+        </Panel>}
 
         <Panel id="manage-jobs" title="Jobs" icon={<BriefcaseBusiness size={20} />}>
           <JobList jobs={jobs} />

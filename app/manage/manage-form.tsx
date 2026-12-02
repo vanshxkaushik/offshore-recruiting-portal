@@ -2,10 +2,10 @@
 
 import { useActionState, useRef, useEffect, type ReactNode } from "react";
 import { Pencil, Plus } from "lucide-react";
-import type { ManagementCommand } from "../../lib/management";
+import type { InvitationCommand, ManagementCommand } from "../../lib/management";
 import { managePortal } from "./actions";
 
-export function ManageForm({ kind, label, trigger, children }: { kind: ManagementCommand["kind"]; label: string; trigger?: string; children: ReactNode }) {
+export function ManageForm({ kind, label, trigger, children }: { kind: ManagementCommand["kind"] | InvitationCommand["kind"]; label: string; trigger?: string; children: ReactNode }) {
   const [state, action, pending] = useActionState(managePortal, { message: "", error: false });
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state.message && !state.error) form.current?.reset(); }, [state]);

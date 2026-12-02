@@ -2,10 +2,16 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { credentialsFrom, field } from "../../lib/form-input";
+import { credentialsFrom, emailFrom, field } from "../../lib/form-input";
+import { changeInvitation } from "../../lib/manage-invitations";
 import type { JobDetails, ManagementCommand } from "../../lib/management";
 import { PortalError } from "../../lib/portal-errors";
 import { requireSession } from "../../lib/session";
+import { isInvitationId } from "../../lib/workspace-invitations";
+
+const invitationMessages = {
+  invite: "Invitation sent.", resendInvitation: "Invitation resent.", revokeInvitation: "Invitation revoked.",
+};
 
 const messages = {
   workspace: "Workspace created.", user: "User added.", job: "Job added.", candidate: "Candidate added.",
@@ -70,7 +76,23 @@ function managementCommand(form: FormData): ManagementCommand {
 }
 
 export async function managePortal(_previous: { message: string; error: boolean }, form: FormData) {
+  const kind = form.get("kind");
   try {
+    if (kind === "invite") {
+      const role = form.get("role");
+      if (role !== "recruiter" && role !== "client") throw new PortalError(400, "Choose a recruiter or client role.");
+      await changeInvitation({ kind, id: randomUUID(), role, email: emailFrom(form),
+        name: field(form, "name", 100, "name"), workspaceId: field(form, "workspaceId", 64, "workspace") });
+      revalidatePath("/manage");
+      return { message: invitationMessages[kind], error: false };
+    }
+    if (kind === "resendInvitation" || kind === "revokeInvitation") {
+      const id = field(form, "recordId", 36, "invitation");
+      if (!isInvitationId(id)) throw new PortalError(400, "Choose a valid invitation.");
+      await changeInvitation({ kind, id });
+      revalidatePath("/manage");
+      return { message: invitationMessages[kind], error: false };
+    }
     const session = await requireSession();
     if (!await session.isAdmin()) throw new PortalError(403, "Administrator access is required.");
     const command = managementCommand(form);
@@ -78,6 +100,7 @@ export async function managePortal(_previous: { message: string; error: boolean 
     revalidatePath("/manage");
     return { message: messages[command.kind], error: false };
   } catch (error) {
+    if (kind === "invite" || kind === "resendInvitation") revalidatePath("/manage");
     if (error instanceof PortalError) return { message: error.message, error: true };
     console.error("Shortlist management failed", error);
     return { message: "The change could not be saved. Try again shortly.", error: true };

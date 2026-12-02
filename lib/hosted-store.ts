@@ -32,7 +32,7 @@ export async function hostedIsAdmin(db: SupabaseClient, user: User) {
   return Boolean(result.data);
 }
 
-async function authorizedAdminClient(db: SupabaseClient, user: User) {
+export async function authorizedAdminClient(db: SupabaseClient, user: User) {
   if (!await hostedIsAdmin(db, user)) throw new PortalError(403, "Administrator access is required.");
   const settings = supabaseSettings();
   const key = process.env.SUPABASE_SECRET_KEY;

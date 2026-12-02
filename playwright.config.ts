@@ -16,6 +16,7 @@ export default defineConfig({
     { name: "local", testMatch: "portal.spec.ts", use: { baseURL } },
     { name: "recovery", testMatch: "password-recovery.spec.ts", use: { baseURL: hostedURL } },
     { name: "verification", testMatch: "email-verification.spec.ts", use: { baseURL: hostedURL } },
+    { name: "invitations", testMatch: "workspace-invitations.spec.ts", use: { baseURL: hostedURL } },
   ],
   webServer: [
     {
@@ -39,6 +40,7 @@ export default defineConfig({
       env: {
         NEXT_PUBLIC_SUPABASE_URL: authFixtureURL,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "shortlist-test-key",
+        SUPABASE_SECRET_KEY: "shortlist-test-service-key",
         SHORTLIST_SITE_URL: hostedURL,
       },
     },

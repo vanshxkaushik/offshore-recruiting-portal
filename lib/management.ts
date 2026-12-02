@@ -24,3 +24,9 @@ export type ManagementData = {
   users: { id: string; name: string; email: string; role: Role; company: string; workspaceId: string; enabled: boolean }[];
   candidates: { profile: CandidateProfile; jobId: string; jobTitle: string; archivedAt: string | null }[];
 };
+
+export type InvitationCommand =
+  | { kind: "invite"; id: string; email: string; name: string; workspaceId: string; role: Role }
+  | { kind: "resendInvitation" | "revokeInvitation"; id: string };
+
+export type PendingInvitation = { id: string; email: string; company: string; role: Role; expired: boolean };
